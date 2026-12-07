@@ -76,7 +76,7 @@ var DayShapeEmail = (() => {
 
   // insights.js
   function suggestedScreen(activity) {
-    return /\b(video games?|gaming|screen time|tv|television|youtube|tiktok|social media)\b/i.test(activity?.name || "");
+    return /\b(video games?|gaming|screen time|iphone|tv|television|youtube|tiktok|social media)\b/i.test(activity?.name || "");
   }
   function isScreen(activity) {
     if (activity?.screenTagVersion === 2 && typeof activity.screenTime === "boolean") return activity.screenTime;

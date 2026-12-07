@@ -15,7 +15,7 @@ export function shiftDate(key,n){const d=new Date(key+'T12:00:00');d.setDate(d.g
 export function weekStart(key){const d=new Date(key+'T12:00:00');return shiftDate(key,-((d.getDay()+6)%7));}
 export function rangeDates(key,view){if(view==='day')return [key];let start=view==='week'?weekStart(key):key.slice(0,8)+'01';let end=view==='week'?shiftDate(start,7):dateKey(new Date(Number(key.slice(0,4)),Number(key.slice(5,7)),1));const out=[];while(start<end){out.push(start);start=shiftDate(start,1);}return out;}
 export const duration=n=>{n=Math.round(n);return n>=60?`${Math.floor(n/60)}h${n%60?' '+n%60+'m':''}`:`${n}m`;};
-export function suggestCategory(name){const s=name.toLowerCase();return /sleep|bed|nap|rest/.test(s)?'rest':/school|homework|read|study|learn/.test(s)?'learn':/practice|train|basket|soccer|football|swim|run|walk|bike|sport|gym/.test(s)?'move':/game|gaming|tv|movie|video/.test(s)?'play':/draw|paint|music|piano|craft|art/.test(s)?'create':/family|friend|visit|party/.test(s)?'family':/work|meeting|office/.test(s)?'work':'life';}
+export function suggestCategory(name){const s=name.toLowerCase();return /sleep|bed|nap|rest/.test(s)?'rest':/school|homework|read|study|learn/.test(s)?'learn':/practice|train|basket|soccer|football|swim|run|walk|bike|sport|gym/.test(s)?'move':/game|gaming|tv|movie|video|iphone|youtube|screen time/.test(s)?'play':/draw|paint|music|piano|craft|art/.test(s)?'create':/family|friend|visit|party/.test(s)?'family':/work|meeting|office/.test(s)?'work':'life';}
 export function mergeRecords(a,b){const m=new Map();for(const r of [...a,...b]){const old=m.get(r.id);if(!old||r.updatedAt>old.updatedAt||(r.updatedAt===old.updatedAt&&JSON.stringify(r)>JSON.stringify(old)))m.set(r.id,r);}return [...m.values()];}
 export function mergeData(a,b){const out={version:1};for(const k of ['profiles','activities','entries','goals','routines'])out[k]=mergeRecords(a[k]||[],b[k]||[]);return out;}
 export const live=a=>(a||[]).filter(x=>!x.deleted);
@@ -44,4 +44,16 @@ export function rankedActivities(data,profileId,today=dateKey()) {
     const x=usage.get(a.id)||{count:0,last:''},y=usage.get(b.id)||{count:0,last:''};
     return y.count-x.count||y.last.localeCompare(x.last);
   });
+}
+
+// Keep activity IDs so entries, routines and goals retain their history.
+export function renamePhoneActivity(data,updatedAt=new Date().toISOString()) {
+  let changed=false;
+  const activities=data.activities.map(a=>{
+    if(!a.deleted && /^screen\s*time$/i.test(a.name?.trim()||'')){
+      changed=true;return {...a,name:'iPhone',screenTime:!(a.screenTagVersion===2&&a.screenTime===false),updatedAt};
+    }
+    return a;
+  });
+  return changed?{...data,activities}:data;
 }
