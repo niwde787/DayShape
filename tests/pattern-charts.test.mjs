@@ -1,7 +1,8 @@
+import {Window} from 'happy-dom';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {renamePhoneActivity} from '../domain.js';
-import {weeklyInsights,previousWeekComparison,isScreen} from '../insights.js';
+import {weeklyInsights,previousWeekComparison,isScreen,insightsView} from '../insights.js';
 import {usageCharts} from '../patterns-charts.js';
 const profile={id:'p'};
 const data={profiles:[profile],activities:[{id:'phone',profileId:'p',name:'Screen Time',category:'play',screenTime:false},{id:'sleep',profileId:'p',name:'Sleep',category:'rest'}],entries:[{id:'e',profileId:'p',activityId:'phone',date:'2026-12-07',kind:'actual',minutes:60},{id:'s',profileId:'p',activityId:'sleep',date:'2026-12-07',kind:'actual',minutes:480},{id:'old',profileId:'p',activityId:'phone',date:'2026-12-01',kind:'actual',minutes:120}],routines:[],goals:[]};
@@ -19,4 +20,15 @@ test('charts show exact amounts, correct proportions, shared bar scale and parti
 test('empty charts avoid meaningless zero-filled pie and distinguish missing logs',()=>{
  const next={...data,entries:[]},s=weeklyInsights(next,profile,'2026-12-07','2026-12-07'),c=previousWeekComparison(next,profile,'2026-12-07','2026-12-07');
  const html=usageCharts({...s,today:'2026-12-07'},c);assert.match(html,/No recorded activities/);assert.doesNotMatch(html,/conic-gradient|NaN|Infinity/);
+});
+
+test('simple overview keeps detailed comparisons behind one closed disclosure',()=>{
+ const window=new Window();try{window.document.body.innerHTML=insightsView(renamePhoneActivity(data),profile,'2026-12-07');
+ const card=window.document.querySelector('.insights-card');assert.equal(card.querySelectorAll(':scope > details').length,1);
+ const details=card.querySelector(':scope > details');assert.equal(details.open,false);assert.equal(details.querySelector('summary').textContent,'More details');
+ assert.ok(details.querySelector('.week-comparison'));assert.ok(details.querySelector('.week-history'));
+ assert.equal(card.querySelectorAll('.pattern-donut').length,1);assert.equal(card.querySelectorAll('.pattern-bar-row').length,0);
+ assert.equal(card.querySelector('[data-action=time-targets]').textContent,'Weekly settings');
+ assert.doesNotMatch(card.textContent,/Weekly targets by category|Detailed week comparison & screen activities/);
+ }finally{window.happyDOM.abort();}
 });
